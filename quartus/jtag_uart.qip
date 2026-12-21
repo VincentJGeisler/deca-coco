@@ -1,0 +1,5 @@
+# Use the JTAG UART implementation bundled with Quartus, without copying vendor RTL.
+set uart_ip [file join $::env(QUARTUS_ROOTDIR) .. ip altera sopc_builder_ip altera_avalon_jtag_uart]
+foreach name {altera_avalon_jtag_uart altera_avalon_jtag_uart_scfifo_r altera_avalon_jtag_uart_scfifo_w altera_avalon_jtag_uart_log_module altera_avalon_jtag_uart_sim_scfifo_r altera_avalon_jtag_uart_sim_scfifo_w} {
+    set_global_assignment -name SYSTEMVERILOG_FILE [file join $uart_ip $name.sv]
+}
