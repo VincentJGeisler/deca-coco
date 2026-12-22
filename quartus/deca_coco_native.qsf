@@ -11,6 +11,9 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/coco_fdc.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/coco_wd1793.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/coco_dsk_transport.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/coco_cas_playback.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/coco_cas_buffer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/coco_cas_transport.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/coco_cas_jtag.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/coco_serial_bridge.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/coco_native_video.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/deca_hdmi_config.sv

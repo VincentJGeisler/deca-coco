@@ -18,7 +18,8 @@ LINE = re.compile(r"^\s*(\d{1,5})(?!\d)\s*(\S.*)$")
 class JtagUart:
     """Windows wrapper for the JTAG Atlantic library supplied with Quartus."""
 
-    def __init__(self, quartus_bin):
+    def __init__(self, quartus_bin, instance=-1):
+        self.instance = instance
         self.dll_directory = os.add_dll_directory(str(quartus_bin))
         self.library = ctypes.CDLL(str(quartus_bin / "jtag_atlantic.dll"))
         ptr = ctypes.c_void_p
@@ -33,7 +34,7 @@ class JtagUart:
                                     [ptr, string, count], integer)
         self.flush = self.bind("?jtagatlantic_flush@@YAHPEAUJTAGATLANTIC@@@Z", [ptr], integer)
         self.close_uart = self.bind("?jtagatlantic_close@@YAXPEAUJTAGATLANTIC@@@Z", [ptr], None)
-        self.handle = open_uart(None, -1, -1, b"deca-coco-basic-files")
+        self.handle = open_uart(None, -1, instance, b"deca-coco-basic-files")
         if not self.handle:
             self.dll_directory.close()
             raise RuntimeError("Cannot open JTAG UART. Close nios2-terminal and check the DECA connection.")
