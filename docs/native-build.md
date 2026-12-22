@@ -71,29 +71,39 @@ powershell -ExecutionPolicy Bypass -File tests/run_native_sim.ps1
 ```
 
 `-QuestaBin` and `-QuartusRoot` select other installation paths. `-SkipBoot` runs
-only the short PIA, video-fetch and serial-output regressions. The runner owns an
-exclusive temporary simulator lock, keeps outputs under ignored `sim/work/`,
-and rejects simulator errors even when the executable returns zero.
+the short divider, PIA, video-fetch and serial-output regressions. The runner
+owns an exclusive temporary simulator lock, keeps outputs under ignored
+`sim/work/`, and rejects simulator errors even when the executable returns zero.
 
-Checks cover inactive cartridge polarity changes, real cartridge interrupt edges
-and clearing, distinct video columns, blank glyphs and a block cursor, suppression
-of terminal cursor noise, and a bounded real-ROM BASIC banner/OK smoke test.
-The boot smoke test uses accelerated CPU enables and synthetic raster sync; it
-does not substitute for HDMI or keyboard hardware verification. The UART model
-is used for transmit-side checks, not to establish native command-input fidelity.
+Checks cover CPU divider phase/timing and speed switching, inactive cartridge
+polarity changes, real cartridge interrupt edges and clearing, distinct video
+columns, blank glyphs and a block cursor, suppression of terminal cursor noise,
+and a bounded real-ROM BASIC banner/OK smoke test. The boot smoke test uses
+accelerated CPU enables and synthetic raster sync; it does not substitute for
+HDMI or keyboard hardware verification. The UART model is used for transmit-side
+checks, not to establish native command-input fidelity.
 
 Hardware verification on 2026-12-21: HDMI text and the cursor correction were
 confirmed by the user. JTAG `PRINT 2+2` returned `4` and `OK`; idle output remained
-quiet after filtering cursor writes. Latest full build: zero errors, setup slack
-+0.310 ns and hold slack +0.220 ns at the slow 85 C corner. The programmed SOF
-checksum was `00B26F91`.
+quiet after filtering cursor writes. The later clock-fix build had zero errors
+and 63 warnings, used 12,543 LEs (25%) and 1,398,800 memory bits (83%), and
+closed timing at slow 85 C with setup slack +0.861 ns and hold slack +0.197 ns.
+Its programmed SOF checksum was `00E4B17E`.
 
-## Pending media integration
+## Media integration status
 
-CAS and DSK modules/hooks are present, but the native revision does not yet bind
-the completed host mount wrappers. Do not treat the media macros as proof that
-`CLOAD`, `CLOADM`, `DIR`, `LOAD` or `LOADM` work. Disk BASIC firmware is also a
-separate input; the CoCo 3 ROM startup region is not a Disk BASIC cartridge ROM.
+The cassette host interface is bound with an 8192-byte image buffer. Native
+`CLOADM` loaded the 1556-byte SG4 Fire cassette on hardware after correcting CPU
+clock dividers to 56/28 (about 0.893/1.786 MHz). The ROM returned OK, stopped the
+motor, and the first bytes at $1000 matched the cassette. The user confirmed
+`EXEC` runs the program over HDMI and `KEY0` resets the computer. BASIC `CLOAD`
+remains unverified. `BREAK` may not reliably stop a loaded machine-code program,
+and a separate keyboard translation issue currently maps `=` to `-` and `:` to
+`*`. See [cassette loading](cassette.md) for host commands and limits.
+
+The disk host mount interface and guest `DIR`, `LOAD` and `LOADM` remain pending.
+Disk BASIC firmware is a separate input; the CoCo 3 ROM startup region is not a
+Disk BASIC cartridge ROM.
 USB keyboard, audio and SD storage are outside this checkpoint.
 
 ## Source attribution

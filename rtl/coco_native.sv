@@ -3,8 +3,8 @@
 // bus phase schedule so synchronous M9K RAM/ROM reads settle before commit.
 module coco_native #(
     parameter integer CLK_HZ = 50_000_000,
-    parameter integer CPU_DIV_SLOW = 28,  // 50 MHz / 28 = 1.786 MHz E clock
-    parameter integer CPU_DIV_FAST = 14,  // 50 MHz / 14 = 3.571 MHz E clock
+    parameter integer CPU_DIV_SLOW = 56,  // 50 MHz / 56 = 0.893 MHz E clock (CoCo 3 slow)
+    parameter integer CPU_DIV_FAST = 28,  // 50 MHz / 28 = 1.786 MHz E clock (CoCo 3 fast)
     parameter GENERATE_COCO2 = 0,
     parameter DISK_ROM_ENABLE = 0,
     parameter SERIAL_BRIDGE_ENABLE = 1,
@@ -69,18 +69,27 @@ module coco_native #(
     // ------------------------------------------------------------------------
     // CPU clock-enable schedule (aligned to cpu09's negedge-clk state update)
     // ------------------------------------------------------------------------
+    // Synchronous RAM/ROM read data is valid in phase 1 after bus_addr capture;
+    // commit is at DIV-2 and cpu_ce at DIV-1, so DIV>=3 is required.
+    localparam integer MAX_CPU_DIV = (CPU_DIV_SLOW > CPU_DIV_FAST) ? CPU_DIV_SLOW : CPU_DIV_FAST;
+    localparam integer DIV_WIDTH = (MAX_CPU_DIV > 1) ? $clog2(MAX_CPU_DIV) : 1;
+    initial begin
+        if (CPU_DIV_SLOW < 3 || CPU_DIV_FAST < 3)
+            $error("coco_native: CPU_DIV_SLOW and CPU_DIV_FAST must be >= 3 for synchronous RAM/ROM phase timing");
+    end
+
     wire cpu_fast;
-    wire [4:0] div_last = cpu_fast ? CPU_DIV_FAST - 1 : CPU_DIV_SLOW - 1;
-    wire [4:0] div_commit = cpu_fast ? CPU_DIV_FAST - 2 : CPU_DIV_SLOW - 2;
-    reg [4:0] div_cnt = 5'd0;
+    wire [DIV_WIDTH-1:0] div_last = cpu_fast ? CPU_DIV_FAST - 1 : CPU_DIV_SLOW - 1;
+    wire [DIV_WIDTH-1:0] div_commit = cpu_fast ? CPU_DIV_FAST - 2 : CPU_DIV_SLOW - 2;
+    reg [DIV_WIDTH-1:0] div_cnt = {DIV_WIDTH{1'b0}};
     wire bus_commit = reset_n && (div_cnt == div_commit);
     wire cpu_ce = (div_cnt == div_last);
 
     always @(posedge clk) begin
         if (!reset_n)
-            div_cnt <= 5'd0;
+            div_cnt <= {DIV_WIDTH{1'b0}};
         else if (cpu_ce)
-            div_cnt <= 5'd0;
+            div_cnt <= {DIV_WIDTH{1'b0}};
         else
             div_cnt <= div_cnt + 1'b1;
     end

@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Native cassette mounting, rewind, eject and status over a dedicated JTAG UART, with an 8 KiB image buffer.
+- Cassette image inspection and machine-code image generation tools.
+- Cassette transport, buffer, playback and integration regression checks.
+
+### Fixed
+- CoCo CPU slow and fast clock rates, with a divider wide enough for the slow clock.
+- Machine-code cassette headers now use file type 2 for CLOADM.
+- Explicit console UART selection and cassette server single-handle ownership.
+
+### Verification
+- Five cassette RTL checks, thirteen host tests and five native checks pass.
+- Native CLOADM loads SG4 Fire on the DECA, returns OK, and places the expected bytes at $1000.
+- User confirmed EXEC runs the loaded SG4 Fire program over HDMI and KEY0 resets the computer.
+
+### Known issues
+- Serial keyboard translation currently maps `=` to `-` and `:` to `*`.
+- BASIC `CLOAD` and native DSK/disk loading are not yet verified; `BREAK` may not reliably stop loaded machine-code programs.
+
 ## 2026-12-21
 
 ### Added

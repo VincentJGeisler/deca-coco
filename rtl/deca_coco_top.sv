@@ -108,7 +108,9 @@ module deca_coco_top #(
             // ----------------------------------------------------------------
             // Internal cassette and disk interfaces use the FPGA fabric;
             // no additional board pins are required.
-            // JTAG UART instances: 0 = serial console/keys, 1 = DSK, 2 = CAS.
+            // JTAG UART instance IDs are not fixed by source order (vendor
+            // alt_jtag_atlantic uses SLD_AUTO_INSTANCE_INDEX=YES); enumerate the
+            // actual console/CAS UART instances on hardware before host use.
             // ----------------------------------------------------------------
             wire cas_motor;
             wire cas_data;
@@ -153,20 +155,49 @@ module deca_coco_top #(
 `endif
 
 `ifdef INCLUDE_CAS_PLAYBACK
-            // Bound when rtl/coco_cas_playback.sv from the native-CAS task is added.
-            // Host intake/mount drives cas_image_size, cas_byte_* and cas_rewind.
-            wire cas_rewind = !reset_n;
-            wire [16:0] cas_image_size = 17'd0;
-            wire [15:0] cas_byte_address;
-            wire cas_byte_request, cas_byte_ready = 1'b0;
-            wire [7:0] cas_byte_data = 8'h00;
+            wire cas_eject, cas_rewind;
+            wire cas_intake_start, cas_intake_valid, cas_intake_ready;
+            wire cas_intake_done, cas_intake_busy, cas_intake_error, cas_mounted;
+            wire [16:0] cas_intake_size, cas_image_size, cas_byte_position;
+            wire [7:0] cas_intake_data;
+            wire [15:0] cas_byte_address, cas_bad_crc;
+            wire cas_byte_request, cas_byte_ready;
+            wire [7:0] cas_byte_data;
+            wire cas_playing, cas_underrun, cas_eoi, cas_link_active;
+
+            coco_cas_jtag #(.ADDRESS_WIDTH(16), .MAX_IMAGE_BYTES(8192)) cas_host (
+                .clk(MAX10_CLK1_50), .reset_n(reset_n),
+                .eject(cas_eject), .intake_start(cas_intake_start),
+                .intake_size(cas_intake_size), .intake_valid(cas_intake_valid),
+                .intake_data(cas_intake_data), .intake_ready(cas_intake_ready),
+                .intake_done(cas_intake_done), .intake_busy(cas_intake_busy),
+                .intake_error(cas_intake_error), .mounted(cas_mounted),
+                .image_size(cas_image_size), .rewind(cas_rewind),
+                .motor_on(cas_motor), .playing(cas_playing),
+                .underrun(cas_underrun), .end_of_image(cas_eoi),
+                .byte_position(cas_byte_position), .bad_crc_count(cas_bad_crc),
+                .host_link_active(cas_link_active)
+            );
+
+            coco_cas_buffer #(.BUFFER_BYTES(8192), .ADDRESS_WIDTH(16)) cas_store (
+                .clk(MAX10_CLK1_50), .reset_n(reset_n), .eject(cas_eject),
+                .intake_start(cas_intake_start), .intake_size(cas_intake_size),
+                .intake_valid(cas_intake_valid), .intake_data(cas_intake_data),
+                .intake_ready(cas_intake_ready), .intake_done(cas_intake_done),
+                .intake_busy(cas_intake_busy), .intake_error(cas_intake_error),
+                .mounted(cas_mounted), .image_size(cas_image_size),
+                .byte_address(cas_byte_address), .byte_request(cas_byte_request),
+                .byte_ready(cas_byte_ready), .byte_data(cas_byte_data)
+            );
+
             coco_cas_playback #(.CLOCK_HZ(50_000_000), .ADDRESS_WIDTH(16)) cas_player (
                 .clk(MAX10_CLK1_50), .reset_n(reset_n),
                 .motor_on(cas_motor), .rewind(cas_rewind),
-                .image_size(cas_image_size[16:0]),
-                .byte_address(cas_byte_address), .byte_request(cas_byte_request),
-                .byte_ready(cas_byte_ready), .byte_data(cas_byte_data),
-                .cassette_in(cas_data)
+                .image_size(cas_image_size), .byte_address(cas_byte_address),
+                .byte_request(cas_byte_request), .byte_ready(cas_byte_ready),
+                .byte_data(cas_byte_data), .cassette_in(cas_data),
+                .byte_position(cas_byte_position), .playing(cas_playing),
+                .underrun(cas_underrun), .end_of_image(cas_eoi)
             );
 `else
             assign cas_data = 1'b0;

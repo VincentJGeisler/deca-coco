@@ -108,6 +108,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--bind", default="127.0.0.1", help="Local IP address to listen on")
     ap.add_argument("--port", type=int, default=6809)
+    ap.add_argument("--instance", type=int, default=1,
+                    help="JTAG UART instance (default 1: console on current CAS build; CAS=0; enumerate on other builds)")
     ap.add_argument("--quartus-bin", type=Path, default=default_quartus_bin())
     ap.add_argument("--drive", type=Path, default=Path(__file__).resolve().parent.parent / "basic_drive",
                     help="Folder containing BASIC programs (local or SMB path)")
@@ -119,7 +121,7 @@ def main():
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:
             server.bind((args.bind, args.port))
             server.listen(1)
-            with JtagUart(args.quartus_bin) as uart:
+            with JtagUart(args.quartus_bin, instance=args.instance) as uart:
                 print(f"DECA raw TCP terminal listening on {args.bind}:{args.port}", flush=True)
                 print(f"Host BASIC drive: {drive}", flush=True)
                 while True:

@@ -21,11 +21,12 @@ try {
     $sources = @("$QuartusRoot/eda/sim_lib/altera_mf.v", "$QuartusRoot/eda/sim_lib/220model.v",
         "sim/altera_avalon_jtag_uart.sv", "rtl/coco_wd1793.sv", "rtl/coco_fdc.sv", "rtl/coco_gime.sv",
         "rtl/coco_pia.sv", "rtl/coco_keyboard.sv", "rtl/coco_serial_bridge.sv", "rtl/coco_native_video.sv", "rtl/coco_native.sv",
-        "sim/tb_coco_pia_cart.sv", "sim/tb_coco_serial_cursor.sv", "sim/tb_coco_text_fetch.sv", "sim/tb_native_cpu_boot.sv")
+        "sim/tb_coco_pia_cart.sv", "sim/tb_coco_serial_cursor.sv", "sim/tb_coco_text_fetch.sv", "sim/tb_native_cpu_boot.sv", "sim/tb_native_divider_regression.sv")
     Invoke-Questa "vlog" (@("-work","sim/work/native_tests/library") + $sources) "compile.log"
     Invoke-Questa "vcom" @("-work","sim/work/native_tests/library","third_party/CoCo3_MiSTer/rtl/CPU09/cpu09l_128a.vhd",
         "third_party/AtomGodilVideo/src/MC6847/mc6847_ntsc.vhd") "vcom.log"
     $cases = @(
+        @("tb_native_divider_regression","DIVIDER_REGRESSION_PASS"),
         @("tb_pia_cart","PIA_CART_EDGE_TEST_PASS"),
         @("tb_coco_text_fetch","COCO_TEXT_FETCH_PASS"),
         @("tb_coco_serial_cursor","SERIAL_CURSOR_FILTER_PASS"))
@@ -39,5 +40,4 @@ try {
 } finally {
     Pop-Location
     $lock.Dispose()
-    Remove-Item -LiteralPath $lockPath -ErrorAction SilentlyContinue
 }
